@@ -5,6 +5,8 @@ Initial draft config steps for enabling a Google Coral TPU accelerator for use  
 
 **NOTE**: TruneNAS Scale is an **appliance**, and therefore installing additional drivers on it essentially means running an unsupported setup - good to keep in mind when asking for advice on, say, Truenas forums.
 
+**UNDER NO CIRCUMSTANCES** install anything else than the gasket & edgetpu drivers after running apt-get up**d**ate - **SPECIFICALLY**, do **NOT** run apt-get up**g**rade! Doing so will most likely brick your NAS at next reboot!
+
 **Thereby: all of what follows** is a total hack, you risk completely messing up your NAS, no warranties, ymmv, etc. etc. etc.
 
 Here goes:
@@ -50,13 +52,22 @@ and
 
 https://askubuntu.com/questions/1286545/what-commands-exactly-should-replace-the-deprecated-apt-key/1307181#1307181
 
-Next, it is time to install the driver with the following steps:
+
+**Next, it is time to install the driver with the following steps:**
 
 First, reload your packages list, which now includes the "coral-edgetpu-stable main" branch:
 
     apt-get update     
 
-Install the actual driver & kernel module:
+**NOTE: TN will likely suggest upgrading a load of packages after the update finishes, since you queried the repos for new versions. THIS IS THE POINT WHERE YOU NEED TO THINK TWICE BEFORE SAYING "yes" to any prompts!**
+TN Scale is an appliance, and the **only** supported way of running any updates, let alone upgrades, is with the Web GUI's upgrade tools.
+
+Running upgrades for individual .deb packages with APT is an almost certain way to destroy your NAS environment.
+
+
+***
+
+With that out of the way, install the actual driver & kernel module:
 
     apt-get install gasket-dkms libedgetpu1-std
 
