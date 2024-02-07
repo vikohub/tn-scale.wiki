@@ -1,7 +1,11 @@
 # Coral TPU & Truecharts Frigate chart on TrueNAS Scale
-Initial draft config steps for enabling a Google Coral TPU accelerator for use with Truecharts Frigate chart on a TrueNAS Scale Cobia system.
+Initial draft config steps for enabling a Google Coral TPU accelerator PCI cards (non-USB versions) for use with Truecharts Frigate Chart on a TrueNAS Scale Cobia system.
 
 These steps are needed if you want to expose the TPU to TrueNAS Scale's OS, and pass it onto Scale's Kubernetes containerized apps (or "Charts") - rather than spinning up a VM and passing the device onto its OS.
+
+It _might_ be that a USB Coral would work without these steps - if you know, pls tell me :)
+
+Same goes for any mistakes / typos / omissions you might spot.
 
 
 **NOTE**: I only have the single chip m.2 card, but I have heard that the dual chip m.2 ("Wifi" card) should work equally. I also assume the Mini PCIe card should function fine, as the m.2 slot is essentially a PCIe connection, AFAIK.
@@ -47,36 +51,31 @@ Run **all of the following** as root **or** run commands with sudo, where releva
 
 ***
 **NOTE:**
-If you have previously googled for tricks on howto get all this working, you might have added Google's gpg keys already.
+If you have previously googled for tricks on howto get all this working, you might have added Google's gpg keys already, but using the deprecated apt-key method.
 
 To avoid any potential conflicts, you might want to do a little pre-check here before moving on:
 
 
 First list your existing apt keys:
-Code:
-apt-key list
+
+    apt-key list
 
 
 Look for a key that looks like
 
     " [ unknown] Rapture Automatic Signing Key (cloud-rapture-signing-key-2022-03-07-08_01_01.pub)"
 
-Perhaps by
 
-    apt-key list | grep rapture
+If not found,
+-> you are good to go to next steps.
 
-If not found, you might see:
-
-    Warning: apt-key is deprecated. Manage keyring files in trusted.gpg.d instead (see apt-key(8)).
-
--> you are good to go.
 
 If found,
 look at the 40 character key id, e.g.
 
     "A362 B822 F6DE DC65 2817 EA46 B53D C80D 13ED EF05"
 
- take the last 8 characters removing the space between:
+ take the **last 8 characters** from above **removing the space between**:
 e.g.
 
     13EDEF05
@@ -125,7 +124,7 @@ First, reload your packages list, which now includes the "coral-edgetpu-stable m
 
 TN Scale is an appliance, and the **only** supported way of running any updates, let alone upgrades, is with the Web GUI's upgrade tools.
 
-Although you might see familiar prompts from the underlying debian Linux system when accessing it from the command line, do not be fooled into thinking that you can play with it as you could with a non-appliance type generic Linux, at least without consequences.
+Although you might see familiar prompts from the underlying Debian Linux system when accessing it from the command line, do not be fooled into thinking that you can play with it as you could with a non-appliance type generic Linux, at least without consequences.
 
 **In particular, randomly running upgrades for individual .deb packages with APT is an almost certain way to destroy your NAS environment.**
 
@@ -254,7 +253,7 @@ if you decide to run your script automagically after each update / upgrade (whic
 
 
 
-### CONFIGURE Truechart Frigate pod to map PCI device as USB device:
+### CONFIGURE Truecharts Frigate pod to map PCI device as USB device:
 
 This is the secret sauce needed with Cobia :)
 
