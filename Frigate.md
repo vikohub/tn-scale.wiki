@@ -90,8 +90,11 @@ You might see something like this:
     5 packages can be upgraded. Run 'apt list --upgradable' to see them.
 
 Do not do that.
+
 **Specifically, do not run:**
+
     apt-get upgrade
+
 !!!
 
 
