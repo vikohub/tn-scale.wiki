@@ -50,7 +50,9 @@ and
 
 https://askubuntu.com/questions/1286545/what-commands-exactly-should-replace-the-deprecated-apt-key/1307181#1307181
 
-You could also simply script all of the previous - and you might want to do that, since all of the above needs to be repeated **every time you upgrade TN Scale!**:
+You could also simply script all of the previous - and you might want to do that, since all of the above needs to be repeated **every time you upgrade TN Scale from a major version to another!** (At least from Bluefin to Cobia this happened. I frankly do not remember if I had to do all this when updating Bluefin from a minor version to another.)
+
+It is more than likely that the process might need tweaking when upgrading to the next version after Cobia - and it is also possible that IX Systems (the creators of TrueNAS) decide to make a change rendering it impossible to run Coral TPU's on TN Scale.
 
 
 
