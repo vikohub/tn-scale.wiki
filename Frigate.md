@@ -50,10 +50,14 @@ and
 
 https://askubuntu.com/questions/1286545/what-commands-exactly-should-replace-the-deprecated-apt-key/1307181#1307181
 
-Next, it is time to install the driver needed:
+Next, it is time to install the driver with the following steps:
 
-    apt-get update        # reload your packages list, which now includes the "coral-edgetpu-stable main" branch
-    apt-get install gasket-dkms libedgetpu1-std        # installs the actual driver & kernel module
+First, reload your packages list, which now includes the "coral-edgetpu-stable main" branch:
+> apt-get update        
+
+Install the actual driver & kernel module:
+    apt-get install gasket-dkms libedgetpu1-std
+
     sh -c "echo 'SUBSYSTEM==\"apex\", MODE=\"0660\", GROUP=\"apex\"' >> /etc/udev/rules.d/65-apex.rules"        # makes sure your system will allow running the driver & creating a /dev file
     groupadd apex        # adds a group for running the driver
     modprobe apex        # loads new kernel modules dynamically (no need to reboot)
