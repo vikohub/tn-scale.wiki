@@ -43,6 +43,50 @@ Run **all of the following** as root **or** run commands with sudo, where releva
     apt-get install gpg-agent     # installs the GPG key manager
     mkdir /etc/apt/keyrings       # creates a folder for your gpg-keyrings
 
+
+
+***
+**NOTE:**
+If you have previously googled for tricks on howto get all this working, you might have added Google's gpg keys already.
+
+To avoid any potential conflicts, you might want to do a little pre-check here before moving on:
+
+
+First list your existing apt keys:
+Code:
+apt-key list
+
+
+Look for a key that looks like
+
+    " [ unknown] Rapture Automatic Signing Key (cloud-rapture-signing-key-2022-03-07-08_01_01.pub)"
+
+Perhaps by
+
+    apt-key list | grep rapture
+
+If not found, you might see:
+
+    Warning: apt-key is deprecated. Manage keyring files in trusted.gpg.d instead (see apt-key(8)).
+
+-> you are good to go.
+
+If found,
+look at the 40 character key id, e.g.
+
+    "A362 B822 F6DE DC65 2817 EA46 B53D C80D 13ED EF05"
+
+ take the last 8 characters removing the space between:
+e.g.
+
+    13EDEF05
+
+and run:
+
+    apt-key del 13EDEF05
+
+***
+
 Next, tell Linux that you intend to use Google's gpg key to verify the integrity of any .deb packages you fetch from their apt repo:
 
     echo "deb [signed-by=/etc/apt/keyrings/coral.gpg] https://packages.cloud.google.com/apt coral-edgetpu-stable main" | tee /etc/apt/sources.list.d/coral-edgetpu.list
@@ -160,9 +204,9 @@ You should still be able to run a VM, pass the PCI device onto it, and install a
 
 ***
 
-REBOOT, then CHECK FOR SUCCESS:
+### REBOOT, then CHECK FOR SUCCESS:
 
-This might be a good time to reboot - although things _might_ and perhaps should theoretically work without rebooting, but what the heck, a reboot is occasionally a good idea anyways.
+This might be a good time to reboot - although things _might_ and perhaps should theoretically work without rebooting, but what the heck, an occasional reboot is a good idea anyways.
 
     lspci -nn | grep 089a
 
@@ -213,7 +257,8 @@ if you decide to run your script automagically after each update / upgrade (whic
 ### CONFIGURE Truechart Frigate pod to map PCI device as USB device:
 
 This is the secret sauce needed with Cobia :)
-since the PCIe device no longer seems to get passed onto a Chart otherwise, we fool the Chart by mapping a PCI device as a USB device:
+
+Since the PCIe device no longer seems to get passed onto a Chart otherwise, we fool the Chart by mapping a PCI device as a USB device:
 
 
 ![Coral_Frigate_USB_trick](https://github.com/vikohub/tn-scale/assets/94981218/69247d58-994b-4c90-b895-7406218301e5)
