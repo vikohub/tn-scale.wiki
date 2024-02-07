@@ -85,6 +85,15 @@ Although you might see familiar prompts from the underlying debian Linux system 
 
 **In particular, randomly running upgrades for individual .deb packages with APT is an almost certain way to destroy your NAS environment.**
 
+You might see something like this:
+
+    5 packages can be upgraded. Run 'apt list --upgradable' to see them.
+
+Do not do that.
+**Specifically, do not run:**
+    apt-get upgrade
+!!!
+
 
 ***
 
