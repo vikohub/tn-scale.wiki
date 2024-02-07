@@ -93,9 +93,9 @@ Do not do that.
 
 **Specifically, do not run:**
 
-    apt-get upgrade
+apt-get upgrade
 
-!!!
+**!!!**
 
 
 ***
