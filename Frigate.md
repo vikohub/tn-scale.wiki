@@ -53,15 +53,30 @@ https://askubuntu.com/questions/1286545/what-commands-exactly-should-replace-the
 Next, it is time to install the driver with the following steps:
 
 First, reload your packages list, which now includes the "coral-edgetpu-stable main" branch:
-> apt-get update        
+
+    apt-get update     
 
 Install the actual driver & kernel module:
+
     apt-get install gasket-dkms libedgetpu1-std
 
-    sh -c "echo 'SUBSYSTEM==\"apex\", MODE=\"0660\", GROUP=\"apex\"' >> /etc/udev/rules.d/65-apex.rules"        # makes sure your system will allow running the driver & creating a /dev file
-    groupadd apex        # adds a group for running the driver
-    modprobe apex        # loads new kernel modules dynamically (no need to reboot)
-    udevadm control --reload-rules        # takes new udev rules in effect without rebooting
+Make sure your system will allow running the driver & creating a /dev file:
+
+    sh -c "echo 'SUBSYSTEM==\"apex\", MODE=\"0660\", GROUP=\"apex\"' >> /etc/udev/rules.d/65-apex.rules"
+
+Adds a group for running the driver:
+
+    groupadd apex
+
+Load new kernel modules dynamically (no need to reboot):
+
+    modprobe apex
+
+Take new udev rules in effect without rebooting:
+
+    udevadm control --reload-rules
+
+And you are done with the pre-reqs! :)
 
 
 
