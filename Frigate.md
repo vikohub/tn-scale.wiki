@@ -50,9 +50,20 @@ and
 
 https://askubuntu.com/questions/1286545/what-commands-exactly-should-replace-the-deprecated-apt-key/1307181#1307181
 
+Next, it is time to install the driver needed:
+
+    apt-get update        # reload your packages list, which now includes the "coral-edgetpu-stable main" branch
+    apt-get install gasket-dkms libedgetpu1-std        # installs the actual driver & kernel module
+    sh -c "echo 'SUBSYSTEM==\"apex\", MODE=\"0660\", GROUP=\"apex\"' >> /etc/udev/rules.d/65-apex.rules"        # makes sure your system will allow running the driver & creating a /dev file
+    groupadd apex        # adds a group for running the driver
+    modprobe apex        # loads new kernel modules dynamically (no need to reboot)
+    udevadm control --reload-rules        # takes new udev rules in effect without rebooting
+
+
+
 You could also simply script all of the previous - and you might want to do that, since all of the above needs to be repeated **every time you upgrade TN Scale from a major version to another!** (At least from Bluefin to Cobia this happened. I frankly do not remember if I had to do all this when updating Bluefin from a minor version to another.)
 
-Here you are - just save a bash file and remember to
+Here you are - just save to a bash file named e.g. "coral-tpu.sh" on your Scale system, and remember to
 `chmod u+x` 
 it (make it executable):
 
