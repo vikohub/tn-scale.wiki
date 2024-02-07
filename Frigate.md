@@ -79,6 +79,7 @@ Take new udev rules in effect without rebooting:
 And you are done with the pre-reqs! :)
 
 
+***
 
 You could also simply script all of the previous - and you might want to do that, since all of the above needs to be repeated **every time you upgrade TN Scale from a major version to another!** (At least from Bluefin to Cobia this happened. I frankly do not remember if I had to do all this when updating Bluefin from a minor version to another.)
 
@@ -104,38 +105,61 @@ it (make it executable):
     modprobe apex
     udevadm control --reload-rules
 
-
+***
 
 
 It is more than likely that the process might need tweaking when upgrading to the next version after Cobia - and it is also possible that IX Systems (the creators of TrueNAS) decide to make a change rendering it impossible to run Coral TPU's on TN Scale.
 
 
 
-
-`#!/bin/sh
-chmod +x /usr/bin/apt*
-chmod +x /usr/bin/dpkg*
-chmod +x /usr/bin/dirmngr*
-apt-get install gpg-agent
-mkdir /etc/apt/keyrings
-
-echo "deb [signed-by=/etc/apt/keyrings/coral.gpg] https://packages.cloud.google.com/apt coral-edgetpu-stable main" | tee /etc/apt/sources.list.d/coral-edgetpu.list
-
-wget -O- https://packages.cloud.google.com/apt/doc/apt-key.gpg | gpg --dearmor | sudo tee /etc/apt/keyrings/coral.gpg > /dev/null
-
-apt-get update
-apt-get install gasket-dkms libedgetpu1-std
-sh -c "echo 'SUBSYSTEM==\"apex\", MODE=\"0660\", GROUP=\"apex\"' >> /etc/udev/rules.d/65-apex.rules"
-groupadd apex
-modprobe apex
-udevadm control --reload-rules`
-
 REBOOT, then CHECK FOR SUCCESS:
-lspci -nn | grep 089a
 
-You should see something like this: 03:00.0 System peripheral: Device 1ac1:089a
+This might be a good time to reboot - although things _might_ and perhaps should theoretically work without rebooting, but what the heck, a reboot is occasionally a good idea anyways.
 
-Also verify that the PCIe driver is loaded: ls /dev/apex_0 You should simply see the name repeated back: /dev/apex_0
+    lspci -nn | grep 089a
+
+You should see something like this:
+
+    03:00.0 System peripheral: Device 1ac1:089a
+
+Also verify that the PCIe driver is loaded:
+
+    ls /dev/apex_0
+
+You should simply see the name repeated back:
+
+    /dev/apex_0
+
+**HINT:**
+if you decide to run your script automagically after each update / upgrade (which I personally will not dare do at least without first debugging _the hell out of_ my scripts with several upgrade cycles!), you might want to check for the existence of said /dev/apex_0 as a condition of you script:
+
+    #!/bin/sh
+
+    FILE=/dev/apex_0
+    if [ -e "$FILE" ]; then
+        echo "$FILE exists; driver seems to be installed"
+    else 
+        chmod +x /usr/bin/apt*
+        chmod +x /usr/bin/dpkg*
+        chmod +x /usr/bin/dirmngr*
+        apt-get install gpg-agent
+        mkdir /etc/apt/keyrings
+
+        echo "deb [signed-by=/etc/apt/keyrings/coral.gpg] https://packages.cloud.google.com/apt coral-edgetpu-stable main" | tee /etc/apt/sources.list.d/coral-edgetpu.list
+
+        wget -O- https://packages.cloud.google.com/apt/doc/apt-key.gpg | gpg --dearmor | sudo tee /etc/apt/keyrings/coral.gpg > /dev/null
+
+        apt-get update
+        apt-get install gasket-dkms libedgetpu1-std
+        sh -c "echo 'SUBSYSTEM==\"apex\", MODE=\"0660\", GROUP=\"apex\"' >> /etc/udev/rules.d/65-apex.rules"
+        groupadd apex
+        modprobe apex
+        udevadm control --reload-rules
+    fi
+
+
+
+
 
 CONFIGURE Truechart Frigate pod to map PCI device as USB device:
 https://media.discordapp.net/attachments/1190320793775788163/1190332333585350696/image.png?ex=65cf8edf&is=65bd19df&hm=8e30fc5f37f1c353319e99e9d80cfb92a368a69b2d8e2ab3d54fae581674a946&=&width=1038&height=744
