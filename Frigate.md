@@ -52,6 +52,31 @@ https://askubuntu.com/questions/1286545/what-commands-exactly-should-replace-the
 
 You could also simply script all of the previous - and you might want to do that, since all of the above needs to be repeated **every time you upgrade TN Scale from a major version to another!** (At least from Bluefin to Cobia this happened. I frankly do not remember if I had to do all this when updating Bluefin from a minor version to another.)
 
+Here you are - just save a bash file and remember to
+`chmod u+x` 
+it (make it executable):
+
+    #!/bin/sh
+    chmod +x /usr/bin/apt*
+    chmod +x /usr/bin/dpkg*
+    chmod +x /usr/bin/dirmngr*
+    apt-get install gpg-agent
+    mkdir /etc/apt/keyrings
+
+    echo "deb [signed-by=/etc/apt/keyrings/coral.gpg] https://packages.cloud.google.com/apt coral-edgetpu-stable main" | tee /etc/apt/sources.list.d/coral-edgetpu.list
+
+    wget -O- https://packages.cloud.google.com/apt/doc/apt-key.gpg | gpg --dearmor | sudo tee /etc/apt/keyrings/coral.gpg > /dev/null
+
+    apt-get update
+    apt-get install gasket-dkms libedgetpu1-std
+    sh -c "echo 'SUBSYSTEM==\"apex\", MODE=\"0660\", GROUP=\"apex\"' >> /etc/udev/rules.d/65-apex.rules"
+    groupadd apex
+    modprobe apex
+    udevadm control --reload-rules
+
+
+
+
 It is more than likely that the process might need tweaking when upgrading to the next version after Cobia - and it is also possible that IX Systems (the creators of TrueNAS) decide to make a change rendering it impossible to run Coral TPU's on TN Scale.
 
 
