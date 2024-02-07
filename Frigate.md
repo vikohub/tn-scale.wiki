@@ -24,7 +24,7 @@ If it does print an Apex module name, stop here and follow the workaround to dis
 > I do not know if the workaround could be needed on a TN Scale system. Probably not, as at least Cobia does not seem to include a pre-built driver. In fact, the very reason for writing this guide is the fact that TN does not support Coral TPU's out of the box.
 
 ### INSTALLING PRE-REQS:
-Run following as root **or** run commands with sudo, where relevant:
+Run **all of the following** as root **or** run commands with sudo, where relevant:
 
     chmod +x /usr/bin/apt*        # enables the APT package manager, which is disabled by default in TN Scale
     chmod +x /usr/bin/dpkg*       # enables the DPKG package manager, which is disabled by default in TN Scale
