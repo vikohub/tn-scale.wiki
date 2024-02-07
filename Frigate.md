@@ -1,20 +1,29 @@
 # Coral TPU & Truecharts Frigate chart on TrueNAS Scale
-Initial draft config steps for enabling a Google Coral TPU accelerator for use  with Truecharts Frigate chart on a TrueNAS Scale Cobia system.
+Initial draft config steps for enabling a Google Coral TPU accelerator for use with Truecharts Frigate chart on a TrueNAS Scale Cobia system.
+
+These steps are needed if you want to expose the TPU to TrueNAS Scale's OS, and pass it onto Scale's Kubernetes containerized apps (or "Charts") - rather than spinning up a VM and passing the device onto its OS.
+
 
 **NOTE**: I only have the single chip m.2 card, but I have heard that the dual chip m.2 ("Wifi" card) should work equally. I also assume the Mini PCIe card should function fine, as the m.2 slot is essentially a PCIe connection, AFAIK.
 
 **NOTE**: TruneNAS Scale is an **appliance**, and therefore installing additional drivers on it essentially means running an unsupported setup - good to keep in mind when asking for advice on, say, Truenas forums.
 
-**UNDER NO CIRCUMSTANCES** install anything else than the gasket & edgetpu drivers after running apt-get up**d**ate - **SPECIFICALLY**, do **NOT** run apt-get up**g**rade! Doing so will most likely brick your NAS at next reboot!
+**UNDER NO CIRCUMSTANCES** install anything else than the gasket & edgetpu drivers after running apt-get up**d**ate - **specifically**, do **not** run apt-get up**g**rade!
+
+That is "update" with a "d" - do **not** "upgrade" with a "g"!
+
+Doing so will most likely brick your NAS at next reboot!
 
 **Thereby: all of what follows** is a total hack, you risk completely messing up your NAS, no warranties, ymmv, etc. etc. etc.
+
+***
 
 Here goes:
 
 ### FIRST CHECK IF APEX DRIVER IS ALREADY PRESENT:
 > This section is a shortened excerpt from: https://coral.ai/docs/m2/get-started/#2a-on-linux.
 
-If your kernel version is 4.19 or higher, check if you have a pre-build Apex driver installed:
+If your kernel version is 4.19 or higher, check if you have a pre-built Apex driver installed:
 
 Run command
 `lsmod | grep apex`
@@ -22,7 +31,7 @@ Run command
 If it prints nothing, then you're okay and continue to install our PCIe driver.
 > This is likely if you are running TrueNAS Scale.
 
-If it does print an Apex module name, stop here and follow the workaround to disable Apex and Gasket (https://coral.ai/docs/m2/get-started/#workaround-to-disable-apex-and-gasket)
+If it does print an Apex module name, stop here and consider following the workaround to disable Apex and Gasket (https://coral.ai/docs/m2/get-started/#workaround-to-disable-apex-and-gasket)
 > I do not know if the workaround could be needed on a TN Scale system. Probably not, as at least Cobia does not seem to include a pre-built driver. In fact, the very reason for writing this guide is the fact that TN does not support Coral TPU's out of the box.
 
 ### INSTALLING PRE-REQS:
@@ -44,14 +53,18 @@ Fetch the gpg key, and reference it safely:
 
 This places Google's gpg key into a file called "coral.gpg" in /etc/apt/keyrings folder, and references it only from the corresponding source.list you specified in the previous step (/etc/apt/sources.list.d/coral-edgetpu.list), thus avoiding cross-signing with other gpg keys.
 
+***
+
 For those interested in the reasoning behind the previous statement, see here:
 
 https://stackoverflow.com/questions/68992799/warning-apt-key-is-deprecated-manage-keyring-files-in-trusted-gpg-d-instead
 
-and
+and here:
 
 https://askubuntu.com/questions/1286545/what-commands-exactly-should-replace-the-deprecated-apt-key/1307181#1307181
 
+
+***
 
 **Next, it is time to install the driver with the following steps:**
 
@@ -59,10 +72,18 @@ First, reload your packages list, which now includes the "coral-edgetpu-stable m
 
     apt-get update     
 
-**NOTE: TN will likely suggest upgrading a load of packages after the update finishes, since you queried the repos for new versions. THIS IS THE POINT WHERE YOU NEED TO THINK TWICE BEFORE SAYING "yes" to any prompts!**
+
+***
+
+**NOTE: TN will likely suggest upgrading a load of packages after the update finishes, since you queried the repos for new versions.**
+
+**THIS IS THE POINT WHERE YOU NEED TO THINK TWICE BEFORE SAYING "yes" to any prompts!**
+
 TN Scale is an appliance, and the **only** supported way of running any updates, let alone upgrades, is with the Web GUI's upgrade tools.
 
-Running upgrades for individual .deb packages with APT is an almost certain way to destroy your NAS environment.
+Although you might see familiar prompts from the underlying debian Linux system when accessing it from the command line, do not be fooled into thinking that you can play with it as you could with a non-appliance type generic Linux, at least without consequences.
+
+**In particular, randomly running upgrades for individual .deb packages with APT is an almost certain way to destroy your NAS environment.**
 
 
 ***
@@ -75,11 +96,11 @@ Make sure your system will allow running the driver & creating a /dev file:
 
     sh -c "echo 'SUBSYSTEM==\"apex\", MODE=\"0660\", GROUP=\"apex\"' >> /etc/udev/rules.d/65-apex.rules"
 
-Adds a group for running the driver:
+Add a group for running the driver:
 
     groupadd apex
 
-Load new kernel modules dynamically (no need to reboot):
+Load new kernel modules dynamically (no need to reboot yet):
 
     modprobe apex
 
@@ -92,7 +113,9 @@ And you are done with the pre-reqs! :)
 
 ***
 
-You could also simply script all of the previous - and you might want to do that, since all of the above needs to be repeated **every time you upgrade TN Scale from a major version to another!** (At least from Bluefin to Cobia this happened. I frankly do not remember if I had to do all this when updating Bluefin from a minor version to another.)
+You could also simply script all of the previous - and you might want to do that, since all of the above needs to be repeated **every time you upgrade TN Scale from a major version to another!**
+
+(At least from Bluefin to Cobia this happened. I frankly do not remember if I had to do all this when updating Bluefin from a minor version to another.)
 
 Here you are - just save to a bash file named e.g. "coral-tpu.sh" on your Scale system, and remember to
 `chmod u+x` 
@@ -119,9 +142,11 @@ it (make it executable):
 ***
 
 
-It is more than likely that the process might need tweaking when upgrading to the next version after Cobia - and it is also possible that IX Systems (the creators of TrueNAS) decide to make a change rendering it impossible to run Coral TPU's on TN Scale.
+It is more than likely that the process might need tweaking when upgrading to the next version after Cobia - and it is also possible that IX Systems (the creators of TrueNAS) decide to make a change rendering it impossible to run Coral TPU's on TN Scale base OS altogether.
 
+You should still be able to run a VM, pass the PCI device onto it, and install all the drivers on the VM's guest OS to your heart's content...
 
+***
 
 REBOOT, then CHECK FOR SUCCESS:
 
@@ -129,7 +154,7 @@ This might be a good time to reboot - although things _might_ and perhaps should
 
     lspci -nn | grep 089a
 
-You should see something like this:
+You should see something similar to this:
 
     03:00.0 System peripheral: Device 1ac1:089a
 
@@ -140,6 +165,7 @@ Also verify that the PCIe driver is loaded:
 You should simply see the name repeated back:
 
     /dev/apex_0
+
 
 **HINT:**
 if you decide to run your script automagically after each update / upgrade (which I personally will not dare do at least without first debugging _the hell out of_ my scripts with several upgrade cycles!), you might want to check for the existence of said /dev/apex_0 as a condition of you script:
@@ -172,10 +198,16 @@ if you decide to run your script automagically after each update / upgrade (whic
 
 
 
-CONFIGURE Truechart Frigate pod to map PCI device as USB device:
-https://media.discordapp.net/attachments/1190320793775788163/1190332333585350696/image.png?ex=65cf8edf&is=65bd19df&hm=8e30fc5f37f1c353319e99e9d80cfb92a368a69b2d8e2ab3d54fae581674a946&=&width=1038&height=744
+### CONFIGURE Truechart Frigate pod to map PCI device as USB device:
 
-E.g.:
+This is the secret sauce needed with Cobia :)
+since the PCIe device no longer seems to get passed onto a Chart otherwise, we fool the Chart by mapping a PCI device as a USB device:
+
+
+![Coral_Frigate_USB_trick](https://github.com/vikohub/tn-scale/assets/94981218/69247d58-994b-4c90-b895-7406218301e5)
+
+
+So:
 
 Host Device Path: /dev/apex_0
 
@@ -183,8 +215,12 @@ mapped to:
 
 Container Device Path: /dev/ttyACM0
 
-Configure Frigate as per its instructions, referencing the correct device, e.g.:
-detectors: coral1: type: edgetpu device: pci:0
+Next, fire up the pod, and configure Frigate as per its instructions, referencing the correct device, e.g.:
 
-RINSE & REPEAT per each TN upgrade :)
+    detectors:
+      coral1:
+        type: edgetpu
+        device: pci:0
+
+### RINSE & REPEAT per each TN upgrade :)
 
