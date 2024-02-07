@@ -1,0 +1,98 @@
+# Coral TPU & Truecharts Frigate chart on TrueNAS Scale
+Initial draft config steps for enabling a Google Coral TPU accelerator for use  with Truecharts Frigate chart on a TrueNAS Scale Cobia system.
+
+**NOTE**: I only have the single chip m.2 card, but I have heard that the dual chip m.2 ("Wifi" card) should work equally. I also assume the Mini PCIe card should function fine, as the m.2 slot is essentially a PCIe connection, AFAIK.
+
+**NOTE**: TruneNAS Scale is an **appliance**, and therefore installing additional drivers on it essentially means running an unsupported setup - good to keep in mind when asking for advice on, say, Truenas forums.
+
+**Thereby: all of what follows** is a total hack, you risk completely messing up your NAS, no warranties, ymmv, etc. etc. etc.
+
+Here goes:
+
+### FIRST CHECK IF APEX DRIVER IS ALREADY PRESENT:
+> This section is a shortened excerpt from: https://coral.ai/docs/m2/get-started/#2a-on-linux.
+
+If your kernel version is 4.19 or higher, check if you have a pre-build Apex driver installed:
+
+Run command
+`lsmod | grep apex`
+
+If it prints nothing, then you're okay and continue to install our PCIe driver.
+> This is likely if you are running TrueNAS Scale.
+
+If it does print an Apex module name, stop here and follow the workaround to disable Apex and Gasket (https://coral.ai/docs/m2/get-started/#workaround-to-disable-apex-and-gasket)
+> I do not know if the workaround could be needed on a TN Scale system. Probably not, as at least Cobia does not seem to include a pre-built driver. In fact, the very reason for writing this guide is the fact that TN does not support Coral TPU's out of the box.
+
+### INSTALLING PRE-REQS:
+Run following as root **or** run commands with sudo, where relevant:
+
+    chmod +x /usr/bin/apt*        # enables the APT package manager, which is disabled by default in TN Scale
+    chmod +x /usr/bin/dpkg*       # enables the DPKG package manager, which is disabled by default in TN Scale
+    chmod +x /usr/bin/dirmngr*    # works around an error related to GPG key manager: https://unix.stackexchange.com/questions/401547/gpg-keyserver-receive-failed-no-dirmngr#401548
+    apt-get install gpg-agent     # installs the GPG key manager
+    mkdir /etc/apt/keyrings       # creates a folder for your gpg-keyrings
+
+Next, tell Linux that you intend to use Google's gpg key to verify the integrity of any .deb packages you fetch from their apt repo:
+
+    echo "deb [signed-by=/etc/apt/keyrings/coral.gpg] https://packages.cloud.google.com/apt coral-edgetpu-stable main" | tee /etc/apt/sources.list.d/coral-edgetpu.list
+
+Fetch the gpg key, and reference it safely:
+
+    wget -O- https://packages.cloud.google.com/apt/doc/apt-key.gpg | gpg --dearmor | sudo tee /etc/apt/keyrings/coral.gpg > /dev/null
+
+This places Google's gpg key into a file called "coral.gpg" in /etc/apt/keyrings folder, and references it only from the corresponding source.list you specified in the previous step (/etc/apt/sources.list.d/coral-edgetpu.list), thus avoiding cross-signing with other gpg keys.
+
+For those interested in the reasoning behind the previous statement, see here:
+
+https://stackoverflow.com/questions/68992799/warning-apt-key-is-deprecated-manage-keyring-files-in-trusted-gpg-d-instead
+
+and
+
+https://askubuntu.com/questions/1286545/what-commands-exactly-should-replace-the-deprecated-apt-key/1307181#1307181
+
+You could also simply script all of the previous - and you might want to do that, since all of the above needs to be repeated **every time you upgrade TN Scale!**:
+
+
+
+
+`#!/bin/sh
+chmod +x /usr/bin/apt*
+chmod +x /usr/bin/dpkg*
+chmod +x /usr/bin/dirmngr*
+apt-get install gpg-agent
+mkdir /etc/apt/keyrings
+
+echo "deb [signed-by=/etc/apt/keyrings/coral.gpg] https://packages.cloud.google.com/apt coral-edgetpu-stable main" | tee /etc/apt/sources.list.d/coral-edgetpu.list
+
+wget -O- https://packages.cloud.google.com/apt/doc/apt-key.gpg | gpg --dearmor | sudo tee /etc/apt/keyrings/coral.gpg > /dev/null
+
+apt-get update
+apt-get install gasket-dkms libedgetpu1-std
+sh -c "echo 'SUBSYSTEM==\"apex\", MODE=\"0660\", GROUP=\"apex\"' >> /etc/udev/rules.d/65-apex.rules"
+groupadd apex
+modprobe apex
+udevadm control --reload-rules`
+
+REBOOT, then CHECK FOR SUCCESS:
+lspci -nn | grep 089a
+
+You should see something like this: 03:00.0 System peripheral: Device 1ac1:089a
+
+Also verify that the PCIe driver is loaded: ls /dev/apex_0 You should simply see the name repeated back: /dev/apex_0
+
+CONFIGURE Truechart Frigate pod to map PCI device as USB device:
+https://media.discordapp.net/attachments/1190320793775788163/1190332333585350696/image.png?ex=65cf8edf&is=65bd19df&hm=8e30fc5f37f1c353319e99e9d80cfb92a368a69b2d8e2ab3d54fae581674a946&=&width=1038&height=744
+
+E.g.:
+
+Host Device Path: /dev/apex_0
+
+mapped to:
+
+Container Device Path: /dev/ttyACM0
+
+Configure Frigate as per its instructions, referencing the correct device, e.g.:
+detectors: coral1: type: edgetpu device: pci:0
+
+RINSE & REPEAT per each TN upgrade :)
+
